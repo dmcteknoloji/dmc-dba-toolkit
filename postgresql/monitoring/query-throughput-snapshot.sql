@@ -10,9 +10,9 @@
 -- ║  Inspired by   : pg_stat_database / pg_stat_bgwriter — official  ║
 -- ║                  PostgreSQL monitoring documentation.             ║
 -- ║  Maintainer    : Çağlar Özenç — DMC Bilgi Teknolojileri          ║
--- ║  Last updated  : 2026-05-01                                      ║
+-- ║  Last updated  : 2026-12-13                                      ║
 -- ║  Level         : 🌳 Middle   (production-grade, assumes DBA familiarity)           ║
--- ║  Version       : 1.0.0                                           ║
+-- ║  Version       : 1.0.1                                           ║
 -- ║  License       : MIT                                             ║
 -- ╚══════════════════════════════════════════════════════════════════╝
 --
@@ -50,6 +50,36 @@ WITH stats AS (
         min(stats_reset)                  AS stats_reset_at
     FROM pg_stat_database
     WHERE datname IS NOT NULL
+),
+-- Version handling: PostgreSQL 17 moved the checkpoint counters to
+-- pg_stat_checkpointer and removed the backend write counters from
+-- pg_stat_bgwriter. query_to_xml() runs only the query that matches
+-- the server (needs a build with XML support). On 17+ the backend
+-- figures count writes of 'client backend' rows in pg_stat_io on
+-- relations. They are not the same counters as before 17, and
+-- pg_stat_io has its own reset time.
+ck_xml AS MATERIALIZED (
+    SELECT query_to_xml(
+        CASE WHEN to_regclass('pg_catalog.pg_stat_checkpointer') IS NULL THEN
+            $q$SELECT buffers_checkpoint, buffers_backend
+               FROM pg_catalog.pg_stat_bgwriter$q$
+        ELSE
+            $q$SELECT c.buffers_written AS buffers_checkpoint,
+                      io.buffers_backend
+               FROM pg_catalog.pg_stat_checkpointer AS c
+               CROSS JOIN (SELECT coalesce(sum(writes), 0)::bigint AS buffers_backend
+                           FROM pg_catalog.pg_stat_io
+                           WHERE backend_type = 'client backend'
+                             AND object = 'relation') AS io$q$
+        END, false, true, '') AS x
+),
+bg AS (
+    SELECT
+        (xpath('/row/buffers_checkpoint/text()', x))[1]::text::bigint AS buffers_checkpoint,
+        b.buffers_clean,
+        (xpath('/row/buffers_backend/text()', x))[1]::text::bigint    AS buffers_backend,
+        b.maxwritten_clean
+    FROM ck_xml CROSS JOIN pg_stat_bgwriter AS b
 )
 SELECT
     now()                                                   AS sample_utc,
@@ -95,4 +125,4 @@ SELECT
     (SELECT count(*) FROM pg_stat_activity
      WHERE state = 'active' AND pid <> pg_backend_pid())    AS connections_active_now
 FROM stats              AS s
-CROSS JOIN pg_stat_bgwriter AS bg;
+CROSS JOIN bg;

@@ -10,9 +10,9 @@
 -- ║  Inspired by   : Microsoft Learn — performance counters and DMV  ║
 -- ║                  references for ongoing monitoring.               ║
 -- ║  Maintainer    : Çağlar Özenç — DMC Bilgi Teknolojileri          ║
--- ║  Last updated  : 2026-04-30                                      ║
+-- ║  Last updated  : 2026-12-13                                      ║
 -- ║  Level         : 🌱 Newborn  (safe to run blind, output is self-explanatory)       ║
--- ║  Version       : 1.0.0                                           ║
+-- ║  Version       : 1.0.1                                           ║
 -- ║  License       : MIT                                             ║
 -- ╚══════════════════════════════════════════════════════════════════╝
 --
@@ -46,10 +46,10 @@ SELECT
      FROM sys.dm_os_wait_stats
      WHERE wait_type = 'SOS_SCHEDULER_YIELD')                         AS cpu_signal_wait_pct,
     -- Buffer pool size
-    (SELECT cntr_value / 128
+    (SELECT cntr_value / 1024
      FROM sys.dm_os_performance_counters
      WHERE counter_name = 'Total Server Memory (KB)')                 AS server_memory_mb,
-    (SELECT cntr_value / 128
+    (SELECT cntr_value / 1024
      FROM sys.dm_os_performance_counters
      WHERE counter_name = 'Target Server Memory (KB)')                AS target_memory_mb,
     -- Page life expectancy — classic memory pressure indicator

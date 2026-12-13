@@ -62,12 +62,12 @@ For the rows of the newer scripts (getting-started, maintenance, deadlock, lock 
 | `postgresql/performance/unused-indexes` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `postgresql/security/role-audit` | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ |
 | `postgresql/health/connection-pressure` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `postgresql/monitoring/health-snapshot` | ✅ | ✅ | ✅ | ✅ | ❌ | ⚠️ | ⚠️ |
-| `postgresql/monitoring/query-throughput-snapshot` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `postgresql/monitoring/health-snapshot` | ❓ | ❓ | ❓ | ❓ | ❓ | ❓ | ❓ |
+| `postgresql/monitoring/query-throughput-snapshot` | ❓ | ❓ | ❓ | ❓ | ❓ | ❓ | ❓ |
 | `postgresql/monitoring/vacuum-pressure-snapshot` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `postgresql/monitoring/replication-lag-snapshot` | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ |
-| `postgresql/monitoring/io-and-buffer-snapshot` | ⚠️ | ⚠️ | ⚠️ | ✅ | ❌ | ⚠️ | ⚠️ |
-| `postgresql/health/checkpoint-bgwriter-efficiency` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `postgresql/monitoring/io-and-buffer-snapshot` | ❓ | ❓ | ❓ | ❓ | ❓ | ❓ | ❓ |
+| `postgresql/health/checkpoint-bgwriter-efficiency` | ❓ | ❓ | ❓ | ❓ | ❓ | ❓ | ❓ |
 | `postgresql/blocking/lock-mode-conflict-matrix` | ❓ | ❓ | ❓ | ✅ | ❓ | ❓ | ❓ |
 | `postgresql/health/getting-started` | ❓ | ❓ | ❓ | ✅ | ❓ | ❓ | ❓ |
 | `postgresql/maintenance/autovacuum-and-analyze-health` | ❓ | ❓ | ❓ | ✅ | ❓ | ❓ | ❓ |
@@ -78,8 +78,7 @@ For the rows of the newer scripts (getting-started, maintenance, deadlock, lock 
 - **`top-queries`** requires the `pg_stat_statements` extension. RDS, Aurora and Cloud SQL all enable it via parameter groups.
 - **`replication-status`** exposes `pg_replication_slots`. On managed services, replica details may be partial because the cloud control plane manages slots.
 - **`instance-overview`** uses settings like `data_directory` that managed services hide. The script renders `<not exposed in this edition>` rather than failing.
-- **PostgreSQL 17** moved the checkpoint counters to `pg_stat_checkpointer` and removed `buffers_backend` and `buffers_backend_fsync` from `pg_stat_bgwriter` ([release notes](https://www.postgresql.org/docs/17/release-17.html)). The four scripts marked ❌ for 17 still read the old columns. The managed-service columns for them apply to versions below 17.
-- **`io-and-buffer-snapshot`** on 13 to 15 returns the headline section and then fails on the `pg_stat_io` query.
+- **PostgreSQL 17** moved the checkpoint counters to `pg_stat_checkpointer` and removed `buffers_backend` and `buffers_backend_fsync` from `pg_stat_bgwriter` ([release notes](https://www.postgresql.org/docs/17/release-17.html)). `health-snapshot`, `query-throughput-snapshot`, `io-and-buffer-snapshot` and `checkpoint-bgwriter-efficiency` now pick the query by server version. They were rewritten on 13 December 2026 and have not been run on a server since, hence ❓.
 
 ---
 
@@ -126,8 +125,8 @@ For the rows of the newer scripts (getting-started, maintenance, deadlock, lock 
 | `mongodb/replication/replica-set-status` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | `mongodb/storage/collection-sizes` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | `mongodb/health/instance-overview` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
-| `mongodb/sharding/balancer-status` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
-| `mongodb/sharding/chunk-distribution` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
+| `mongodb/sharding/balancer-status` | ❓ | ❓ | ❓ | ❓ | ⚠️ |
+| `mongodb/sharding/chunk-distribution` | ❓ | ❓ | ❓ | ❓ | ⚠️ |
 | `mongodb/security/user-audit` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | `mongodb/monitoring/health-snapshot` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | `mongodb/monitoring/query-throughput-snapshot` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
@@ -143,6 +142,7 @@ For the rows of the newer scripts (getting-started, maintenance, deadlock, lock 
 - On dedicated tiers (M10+), full output is available.
 - `oplog-tailing-pattern` needs a replica set member and read access to `local`. See its notes in [`OUTPUT_SCHEMAS.md`](./OUTPUT_SCHEMAS.md#mongo-oplog-tailing-pattern).
 - `replica-set-status` reads `local.oplog.rs` directly. Atlas restricts direct access to `local`; the oplog window line shows `<n/a>` on Atlas.
+- `balancer-status` and `chunk-distribution` were changed on 13 December 2026 and have not been run on a sharded cluster since, hence ❓.
 
 ---
 

@@ -13,9 +13,9 @@
 -- ║                  rule of thumb is decade-old SQLskills public     ║
 -- ║                  guidance from Paul Randal.                       ║
 -- ║  Maintainer    : Çağlar Özenç — DMC Bilgi Teknolojileri          ║
--- ║  Last updated  : 2026-05-01                                      ║
+-- ║  Last updated  : 2026-12-13                                      ║
 -- ║  Level         : 🦅 Expert   (NUMA-aware memory analysis)          ║
--- ║  Version       : 1.0.0                                           ║
+-- ║  Version       : 1.0.1                                           ║
 -- ║  License       : MIT                                             ║
 -- ╚══════════════════════════════════════════════════════════════════╝
 --
@@ -88,12 +88,12 @@ SELECT
     note
 FROM (VALUES
     ('total_server_memory_mb',
-     CAST((SELECT cntr_value / 128
+     CAST((SELECT cntr_value / 1024
            FROM sys.dm_os_performance_counters
            WHERE counter_name = N'Total Server Memory (KB)') AS NVARCHAR(64)),
      N'currently committed'),
     ('target_server_memory_mb',
-     CAST((SELECT cntr_value / 128
+     CAST((SELECT cntr_value / 1024
            FROM sys.dm_os_performance_counters
            WHERE counter_name = N'Target Server Memory (KB)') AS NVARCHAR(64)),
      N'what SQL Server wants'),

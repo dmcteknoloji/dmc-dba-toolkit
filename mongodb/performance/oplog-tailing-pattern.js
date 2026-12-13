@@ -11,9 +11,9 @@
 // ║  Inspired by   : MongoDB Manual — Replica Set Oplog reference,    ║
 // ║                  tailable cursors, change streams.                 ║
 // ║  Maintainer    : Çağlar Özenç — DMC Bilgi Teknolojileri          ║
-// ║  Last updated  : 2026-05-01                                      ║
+// ║  Last updated  : 2026-12-13                                      ║
 // ║  Level         : 🦅 Expert   (oplog internals + write-pattern decoding) ║
-// ║  Version       : 1.0.0                                           ║
+// ║  Version       : 1.0.1                                           ║
 // ║  License       : MIT                                             ║
 // ╚══════════════════════════════════════════════════════════════════╝
 //
@@ -80,7 +80,8 @@ const summary = oplog.aggregate([
     {
         // Op codes:
         //   "i" = insert      "u" = update      "d" = delete
-        //   "c" = command     "n" = no-op       "t" = txn (multi-doc)
+        //   "c" = command     "n" = no-op
+        // Multi-document transactions are "c" entries with o.applyOps.
         $group: {
             _id: { ns: "$ns", op: "$op" },
             count: { $sum: 1 },
@@ -106,16 +107,21 @@ print(`Total ops in window: ${totalOps}`);
 print(`Estimated rate     : ${(totalOps / windowSecs).toFixed(2)} ops/sec`);
 printjson(summary.slice(0, 25));
 
-// ── 4. LARGE / TXN OPS — drill into "t" entries ────────────────────
+// ── 4. LARGE / TXN OPS — applyOps entries of transactions ──────────
+// lsid + txnNumber leave out internal applyOps batches, and
+// multiOpType 1 leaves out vectored inserts (8.0+). A large
+// transaction can span several entries.
 const largeTxns = oplog.find(
-    { ts: { $gte: cutoff }, op: "t" },
-    { ts: 1, ns: 1, "o.applyOps": 0 }   // hide the bulky payload
+    { ts: { $gte: cutoff }, op: "c", "o.applyOps": { $exists: true },
+      lsid: { $exists: true }, txnNumber: { $exists: true },
+      multiOpType: { $ne: 1 } },
+    { ts: 1, ns: 1, lsid: 1, txnNumber: 1 }   // leaves out the bulky payload
 ).limit(10).toArray();
 
 if (largeTxns.length > 0) {
     print("\n═══ MULTI-DOC TRANSACTIONS IN WINDOW ═══");
     print("These are oplog entries representing committed multi-document");
-    print("transactions. Each has an applyOps array (suppressed here).");
+    print("transactions. Each has an applyOps array (not projected here).");
     printjson(largeTxns);
 }
 

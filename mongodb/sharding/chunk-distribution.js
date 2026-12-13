@@ -10,9 +10,9 @@
 // ║  Output schema : see docs/OUTPUT_SCHEMAS.md#mongo-chunk-distribution ║
 // ║  Inspired by   : config.chunks reference — MongoDB Manual         ║
 // ║  Maintainer    : Çağlar Özenç — DMC Bilgi Teknolojileri          ║
-// ║  Last updated  : 2026-04-26                                      ║
+// ║  Last updated  : 2026-12-13                                      ║
 // ║  Level         : 🦅 Expert   (output requires deep DMV / internals knowledge)      ║
-// ║  Version       : 1.0.0                                           ║
+// ║  Version       : 1.0.1                                           ║
 // ║  License       : MIT                                             ║
 // ╚══════════════════════════════════════════════════════════════════╝
 //
@@ -33,25 +33,36 @@
 
 const cfgDb = db.getSiblingDB("config");
 
+// MongoDB 5.0+ keys config.chunks by collection uuid, not by namespace,
+// so namespaces come from config.collections.
+const nsByUuid = new Map();
+const unsplittable = new Set();   // 8.0+ tracked but unsharded collections
+cfgDb.collections.find({}, { _id: 1, uuid: 1, unsplittable: 1 }).toArray()
+    .forEach(c => {
+        const key = JSON.stringify(c.uuid);
+        nsByUuid.set(key, c._id);
+        if (c.unsplittable === true) unsplittable.add(key);
+    });
+const nsOf = uuid =>
+    nsByUuid.get(JSON.stringify(uuid)) || `unknown uuid ${JSON.stringify(uuid)}`;
+
 // ── 1. CHUNKS PER COLLECTION × SHARD ───────────────────────────────
 const distribution = cfgDb.chunks.aggregate([
     { $group: {
-        _id: { ns: "$ns", shard: "$shard" },
+        _id: { uuid: "$uuid", shard: "$shard" },
         chunks: { $sum: 1 }
     } },
     { $group: {
-        _id: "$_id.ns",
+        _id: "$_id.uuid",
         per_shard: { $push: { shard: "$_id.shard", chunks: "$chunks" } },
         total_chunks: { $sum: "$chunks" }
     } },
-    { $project: {
-        _id: 0,
-        ns: "$_id",
-        total_chunks: 1,
-        per_shard: 1
-    } },
     { $sort: { total_chunks: -1 } }
-]).toArray();
+]).toArray()
+    .filter(d => !unsplittable.has(JSON.stringify(d._id)))
+    .map(d => ({
+        ns: nsOf(d._id), total_chunks: d.total_chunks, per_shard: d.per_shard
+    }));
 
 // Compute imbalance metric: max(shard) / mean(shard).
 distribution.forEach(d => {
@@ -71,7 +82,7 @@ printjson(distribution.slice(0, 25));
 print("\n═══ SHARD-KEY DEFINITIONS ═══");
 printjson(
     cfgDb.collections.find(
-        { dropped: false },
+        { dropped: { $ne: true }, unsplittable: { $ne: true } },
         { _id: 1, key: 1, unique: 1, lastmod: 1 }
     ).sort({ _id: 1 }).toArray()
 );
@@ -87,6 +98,6 @@ if (jumbo.length > 0) {
     print("monotonic patterns or low cardinality. Refer to the official");
     print("\"Jumbo Chunks\" docs for resolution paths.");
     printjson(jumbo.slice(0, 10).map(c => ({
-        ns: c.ns, shard: c.shard, min: c.min, max: c.max
+        ns: nsOf(c.uuid), shard: c.shard, min: c.min, max: c.max
     })));
 }

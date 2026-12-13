@@ -280,7 +280,7 @@ Four result sets, each with a `section` column.
 
 ## mssql-page-life-and-memory-pressure
 
-Three result sets. The `total_server_memory_mb` and `target_server_memory_mb` metrics divide a counter that is expressed in KB by 128, so they read 8 times higher than the real size in MB.
+Three result sets. Before script version 1.0.1, the `total_server_memory_mb` and `target_server_memory_mb` metrics read 8 times higher than the real size.
 
 **`PLE_PER_NODE`** (one row per NUMA node)
 
@@ -335,15 +335,15 @@ Always one row describing the blocking situation at the sample time.
 
 ## mssql-health-snapshot
 
-One row, meant to be collected on a schedule. `server_memory_mb` and `target_memory_mb` divide a counter that is expressed in KB by 128, so they read 8 times higher than the real size in MB.
+One row, meant to be collected on a schedule. Before script version 1.0.1, `server_memory_mb` and `target_memory_mb` read 8 times higher than the real size.
 
 | Column | Type | Description |
 | --- | --- | --- |
 | `sample_utc` | `datetime2` | Sample time. |
 | `server_name` | `nvarchar(128)` | Server name. |
 | `cpu_signal_wait_pct` | `decimal(5,2)` | Signal wait as a share of wait time for `SOS_SCHEDULER_YIELD` only. |
-| `server_memory_mb` | `bigint` | Total Server Memory counter divided by 128. |
-| `target_memory_mb` | `bigint` | Target Server Memory counter divided by 128. |
+| `server_memory_mb` | `bigint` | Total Server Memory (KB) counter in MB. |
+| `target_memory_mb` | `bigint` | Target Server Memory (KB) counter in MB. |
 | `page_life_expectancy_secs` | `bigint` | Buffer Manager Page Life Expectancy. |
 | `user_sessions` | `int` | User sessions. |
 | `active_requests` | `int` | Requests with `session_id > 50`. |
@@ -429,7 +429,7 @@ On Azure SQL Database it returns a single `INFO` row (`section`, `message`). Oth
 | `server_name` | `nvarchar(128)` | Server name. |
 | `tempdb_file_count` | `int` | Number of data files. |
 | `total_size_mb` | `decimal(18,2)` | Total data file size. |
-| `free_mb`, `user_objects_mb`, `internal_objects_mb`, `version_store_mb`, `mixed_pages_mb` | `decimal(18,2)` | Space breakdown from `sys.dm_db_file_space_usage`. |
+| `free_mb`, `user_objects_mb`, `internal_objects_mb`, `version_store_mb`, `mixed_pages_mb` | `decimal(18,2)` | Space breakdown from `tempdb.sys.dm_db_file_space_usage`. |
 | `pct_used` | `decimal(5,2)` | User, internal and version store space as a share of the total. |
 | `pages_in_alloc_wait_now` | `int` | Waiting tasks in `PAGELATCH_*` on tempdb. |
 | `pfs_wait_ms_now`, `gam_wait_ms_now`, `sgam_wait_ms_now` | `bigint` | Current wait time on resources ending in page 1, 2 and 3. |
@@ -677,7 +677,9 @@ One row per waiter and holder pair whose lock modes conflict.
 
 ## pg-checkpoint-bgwriter-efficiency
 
-One row from `pg_stat_bgwriter`. PostgreSQL 17 moved or removed columns this script reads, so it fails there.
+One row. Checkpoint counters come from `pg_stat_bgwriter` before PostgreSQL 17 and from `pg_stat_checkpointer` from 17 on. It reads the checkpoint counters through `query_to_xml()`, so the server must be built with XML support.
+
+On PostgreSQL 17 and later, `buffers_via_backend` and `backend_fsyncs_cum` are the writes and fsyncs of `client backend` rows in `pg_stat_io` on relations. They are not the same counter as the removed `buffers_backend` columns, so do not compare values across the upgrade. The shares and the verdict mix counters whose statistics can be reset separately. `stats_reset_at` is the `pg_stat_bgwriter` reset time.
 
 | Column | Type | Description |
 | --- | --- | --- |
@@ -787,7 +789,7 @@ Five result sets, each with a `section` column.
 
 ## pg-health-snapshot
 
-One row, meant to be collected on a schedule. It reads `pg_stat_bgwriter` columns that PostgreSQL 17 removed, so it fails there.
+One row, meant to be collected on a schedule. It reads the checkpoint counters through `query_to_xml()`, so the server must be built with XML support. On PostgreSQL 17 and later, the backend part of `bg_buffers_written_cumulative` is the writes of `client backend` rows in `pg_stat_io` on relations, which is not the same counter as before 17.
 
 | Column | Type | Description |
 | --- | --- | --- |
@@ -805,7 +807,7 @@ One row, meant to be collected on a schedule. It reads `pg_stat_bgwriter` column
 
 ## pg-io-and-buffer-snapshot
 
-Two result sets and a notice. On PostgreSQL 13 to 15 the second query fails because `pg_stat_io` does not exist. On PostgreSQL 17 and later the first query fails because of the `pg_stat_bgwriter` changes.
+Two result sets. It reads the checkpoint counters through `query_to_xml()`, so the server must be built with XML support. The second set has no rows on PostgreSQL 13 to 15, which have no `pg_stat_io`. On PostgreSQL 17 and later, `buffers_via_backend` and `backend_fsyncs` are the writes and fsyncs of `client backend` rows in `pg_stat_io` on relations, which are not the same counters as before 17.
 
 **`HEADLINE`** (one row)
 
@@ -835,7 +837,7 @@ Two result sets and a notice. On PostgreSQL 13 to 15 the second query fails beca
 
 ## pg-query-throughput-snapshot
 
-One row of cumulative counters. It reads `pg_stat_bgwriter` columns that PostgreSQL 17 removed, so it fails there.
+One row of cumulative counters. It reads the checkpoint counters through `query_to_xml()`, so the server must be built with XML support. On PostgreSQL 17 and later, `buffers_checkpoint_cum` comes from `pg_stat_checkpointer` and `buffers_backend_cum` is the writes of `client backend` rows in `pg_stat_io` on relations, which is not the same counter as before 17.
 
 | Column | Type | Description |
 | --- | --- | --- |
@@ -1565,13 +1567,11 @@ One document, or a single text line when the node does not use WiredTiger.
 
 Console text with embedded arrays, for the last `OPLOG_WINDOW_SECS` seconds (default 60). It needs a replica set member with read access to `local`.
 
-The multi-document transaction query asks for a projection that mixes inclusion and exclusion. MongoDB rejects that, so the script is expected to stop after the write pattern block. This has not been checked against a replica set.
-
 | Block | Type | Description |
 | --- | --- | --- |
 | `header` | `text` | Replica set name, member state and window. |
 | `WRITE PATTERN` | `array` | Total operations, rate, then up to 25 entries with `count`, `ns`, `op`, `first_ts`, `last_ts`. |
-| `MULTI-DOC TRANSACTIONS IN WINDOW` | `array` | Up to 10 `op: "t"` entries with `ts` and `ns`, printed only when there are any. |
+| `MULTI-DOC TRANSACTIONS IN WINDOW` | `array` | Up to 10 `op: "c"` entries with `o.applyOps`, `lsid` and `txnNumber` (vectored inserts excluded). Shows `ts`, `ns`, `lsid`, `txnNumber`, printed only when there are any. One transaction can span several entries. |
 | `TOP 10 NOISY NAMESPACES` | `array` | `ops` and `ns`. |
 | `SAMPLES FROM namespace` | `text` | Up to 3 oplog entries (`ts`, `op`, `ns`, `o`, `o2`) cut at 600 characters. These contain document data. |
 
@@ -1637,12 +1637,12 @@ Console blocks with embedded JSON, for sharded clusters.
 | --- | --- | --- |
 | `BALANCER STATE` | `document` | `enabled`, `running_now`, `active_window`, `autoSplit`. |
 | `RECENT CHUNK MIGRATIONS` | `array` | Up to 20 `config.changelog` entries with `time`, `what`, `ns`, `details`, `server`. |
-| `PER-COLLECTION BALANCE` | `array` | `ns`, `balancerCompliant`, `firstNonCompliantShard`, `chunkCount`, `note`. Built from `config.collections` entries matching `dropped: false`, so it can be empty on versions that no longer store that field. |
+| `PER-COLLECTION BALANCE` | `array` | `ns`, `balancerCompliant`, `firstNonCompliantShard`, `chunkCount`, `note`. Built from `config.collections` entries that are not marked `dropped` or `unsplittable`. |
 | `CHUNK COUNTS PER SHARD` | `array` | `_id` (shard) and `chunks`. |
 
 ## mongo-chunk-distribution
 
-Console blocks with embedded JSON, for sharded clusters. The script groups and prints chunks by `ns`. Since MongoDB 5.0 `config.chunks` identifies a collection by `uuid`, so on those versions the per-collection split is expected to collapse into one entry with a null `ns`. The shard-key query also filters on `dropped: false` and can return nothing.
+Console blocks with embedded JSON, for sharded clusters. Chunks are grouped by collection `uuid` and the namespace is looked up in `config.collections`. A chunk whose `uuid` has no match shows as `unknown uuid`. Collections marked `unsplittable` are left out of the distribution and shard-key blocks.
 
 | Block | Type | Description |
 | --- | --- | --- |

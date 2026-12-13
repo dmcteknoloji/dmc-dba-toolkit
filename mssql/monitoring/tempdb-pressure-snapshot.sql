@@ -10,9 +10,9 @@
 -- ║  Inspired by   : sys.dm_db_file_space_usage and the version-store║
 -- ║                  DMV family — Microsoft Learn public docs.        ║
 -- ║  Maintainer    : Çağlar Özenç — DMC Bilgi Teknolojileri          ║
--- ║  Last updated  : 2026-05-01                                      ║
+-- ║  Last updated  : 2026-12-13                                      ║
 -- ║  Level         : 🦅 Expert   (output requires deep DMV / internals knowledge)      ║
--- ║  Version       : 1.0.0                                           ║
+-- ║  Version       : 1.0.1                                           ║
 -- ║  License       : MIT                                             ║
 -- ╚══════════════════════════════════════════════════════════════════╝
 --
@@ -54,7 +54,9 @@ WITH file_usage AS (
         SUM(internal_object_reserved_page_count)      AS internal_object_pages,
         SUM(version_store_reserved_page_count)        AS version_store_pages,
         SUM(mixed_extent_page_count)                  AS mixed_pages
-    FROM sys.dm_db_file_space_usage
+    -- Database-scoped view: without the tempdb prefix it reports the
+    -- files of whichever database the session is connected to.
+    FROM tempdb.sys.dm_db_file_space_usage
     WHERE database_id = DB_ID(N'tempdb')
 ),
 file_size AS (

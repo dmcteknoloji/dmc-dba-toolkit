@@ -10,9 +10,9 @@
 // ║  Inspired by   : sh.getBalancerState(), sh.balancerCollectionStatus║
 // ║                  — MongoDB Manual public reference.               ║
 // ║  Maintainer    : Çağlar Özenç — DMC Bilgi Teknolojileri          ║
-// ║  Last updated  : 2026-04-21                                      ║
+// ║  Last updated  : 2026-12-13                                      ║
 // ║  Level         : 🌳 Middle   (production-grade, assumes DBA familiarity)           ║
-// ║  Version       : 1.0.0                                           ║
+// ║  Version       : 1.0.1                                           ║
 // ║  License       : MIT                                             ║
 // ╚══════════════════════════════════════════════════════════════════╝
 //
@@ -80,7 +80,8 @@ printjson(recentMoves);
 // Loops sharded collections and reports balancer's view of imbalance.
 const shardedColls = safe(() =>
     db.getSiblingDB("config").collections
-        .find({ dropped: false }, { _id: 1 })
+        // Newer releases have no "dropped" field, so match "not true".
+        .find({ dropped: { $ne: true }, unsplittable: { $ne: true } }, { _id: 1 })
         .toArray()
 );
 
