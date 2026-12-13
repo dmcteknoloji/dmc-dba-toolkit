@@ -53,6 +53,10 @@ jobs:
           source /tmp/dmc-engine.env
           python3 bin/dmc-dba "${{ matrix.engine }}" all --report html --out reports
 
+      - name: Run sharding scripts against a sharded cluster
+        if: matrix.engine == 'mongodb'
+        run: bash .github/scripts/test-sharded-mongo.sh
+
       - name: Upload HTML report
         if: always()
         uses: actions/upload-artifact@v7
