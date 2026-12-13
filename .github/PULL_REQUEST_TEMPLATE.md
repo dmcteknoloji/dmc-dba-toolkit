@@ -16,7 +16,6 @@
 
 - [ ] New/changed `.sql` files all carry the standard header
 - [ ] `python scripts/validate_headers.py` passes locally
-- [ ] `sqlfluff lint` has no errors on changed files
 - [ ] Output schema added/updated in `docs/OUTPUT_SCHEMAS.md`
 - [ ] Compatibility matrix updated (`docs/COMPATIBILITY_MATRIX.md` and README)
 - [ ] Tested on at least one engine version listed in the header

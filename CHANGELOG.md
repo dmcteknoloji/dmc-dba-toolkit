@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `bin/dmc-dba` sends scripts to the client and reads its output as UTF-8, and prints UTF-8, so it no longer fails with `UnicodeEncodeError` under a cp1252 or cp1254 locale.
+- `docs/OUTPUT_SCHEMAS.md` now has a section for every script (48 were missing) and several existing sections were corrected against the script source.
+- `docs/COMPATIBILITY_MATRIX.md` now has a row for every script (17 were missing). Four PostgreSQL scripts are marked as not supported on 17.
+- `SECURITY.md` covers all four engines. `docs/ROADMAP.md` matches v2.7.0.
+
+### Changed
+- `scripts/validate_headers.py` fails on a missing output schema heading or compatibility matrix row.
+- Removed the `sqlfluff` CI job, which could never fail. Pinned the link check action to a commit. Dependabot uses its default labels.
+
 ### Planned
 - v2.8 — JSON output mode for monitoring scripts (`--json` parameter pattern).
 - v3.0 — runbooks per symptom, linked to the relevant scripts.

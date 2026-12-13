@@ -4,8 +4,9 @@ templater = raw
 max_line_length = 200
 # This toolkit is hand-formatted for readability: box-art headers, vertical
 # alignment of columns and AS-keywords, multi-line CASE expressions. Most
-# sqlfluff layout rules conflict with that style. We keep the parsing/syntax
-# rules on (so a typo still trips CI) and disable the cosmetic ones.
+# sqlfluff layout rules conflict with that style, so the cosmetic ones are
+# disabled. This is an optional local aid for the T-SQL scripts, not a gate:
+# it still reports findings on the current tree.
 exclude_rules =
     aliasing.expression,
     aliasing.length,
