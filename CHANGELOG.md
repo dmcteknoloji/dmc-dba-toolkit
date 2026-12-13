@@ -22,7 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MongoDB `replication-lag-snapshot` and `wt-cache-pressure-snapshot` had an SQL-style comment line and did not parse.
 - MongoDB `replica-set-status` reads the oplog window from BSON Timestamps. `user-audit` lists users from all databases without the rejected `showPrivileges` flag. `balancer-status` stops with a message when not on a mongos.
 - `bin/dmc-dba` runs MongoDB scripts as files, so script errors now fail the run. They were reported as PASS before.
-- CI runs PostgreSQL 13, 16 and 17 and a single-node MongoDB 7 replica set. The sharding scripts have not been run on a sharded cluster.
+- MongoDB `balancer-status` reports `running_now` as true or false instead of the whole `balancerStatus` document.
+- CI runs PostgreSQL 13, 16 and 17, a single-node MongoDB 7 replica set, and the sharding scripts on a one-shard MongoDB 7 cluster.
 
 ### Changed
 - `scripts/validate_headers.py` fails on a missing output schema heading or compatibility matrix row.

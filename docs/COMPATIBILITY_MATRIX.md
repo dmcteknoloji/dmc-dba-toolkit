@@ -125,8 +125,8 @@ For the rows of the newer scripts (getting-started, maintenance, deadlock, lock 
 | `mongodb/replication/replica-set-status` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | `mongodb/storage/collection-sizes` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | `mongodb/health/instance-overview` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
-| `mongodb/sharding/balancer-status` | ❓ | ❓ | ❓ | ❓ | ⚠️ |
-| `mongodb/sharding/chunk-distribution` | ❓ | ❓ | ❓ | ❓ | ⚠️ |
+| `mongodb/sharding/balancer-status` | ❓ | ❓ | ✅ | ❓ | ⚠️ |
+| `mongodb/sharding/chunk-distribution` | ❓ | ❓ | ✅ | ❓ | ⚠️ |
 | `mongodb/security/user-audit` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | `mongodb/monitoring/health-snapshot` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | `mongodb/monitoring/query-throughput-snapshot` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
@@ -135,14 +135,14 @@ For the rows of the newer scripts (getting-started, maintenance, deadlock, lock 
 | `mongodb/security/role-graph` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | `mongodb/health/getting-started` | ❓ | ❓ | ✅ | ❓ | ❓ |
 | `mongodb/maintenance/compaction-candidates` | ❓ | ❓ | ✅ | ❓ | ❓ |
-| `mongodb/performance/oplog-tailing-pattern` | ❓ | ❓ | ❓ | ❓ | ⚠️ |
+| `mongodb/performance/oplog-tailing-pattern` | ❓ | ❓ | ✅ | ❓ | ⚠️ |
 
 ### Notes on Atlas partial coverage
 - Free / Shared (M0–M5) tiers expose a subset of `serverStatus`, `hostInfo`, and `db.runCommand({ collStats })`. The scripts tolerate missing fields (rendering `<n/a>`) rather than throwing.
 - On dedicated tiers (M10+), full output is available.
 - `oplog-tailing-pattern` needs a replica set member and read access to `local`. See its notes in [`OUTPUT_SCHEMAS.md`](./OUTPUT_SCHEMAS.md#mongo-oplog-tailing-pattern).
 - `replica-set-status` reads `local.oplog.rs` directly. Atlas restricts direct access to `local`; the oplog window line shows `<n/a>` on Atlas.
-- `balancer-status` and `chunk-distribution` were changed on 13 December 2026 and have not been run on a sharded cluster since, hence ❓.
+- CI runs `balancer-status` and `chunk-distribution` on a MongoDB 7 sharded cluster with one shard. Other versions and multi-shard clusters have not been run since 13 December 2026, hence ❓.
 
 ---
 

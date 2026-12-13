@@ -46,7 +46,8 @@ function safe(fn, label) {
 
 // ── 1. STATE FLAGS ─────────────────────────────────────────────────
 const balancerStatus = safe(() => sh.getBalancerState(), "balancer_state");
-const balancerRunning = safe(() => sh.isBalancerRunning(), "balancer_running");
+// The helper returns the balancerStatus document, not a boolean.
+const balancerRunning = safe(() => sh.isBalancerRunning().inBalancerRound, "balancer_running");
 
 // Active window: balancer can be enabled but only allowed to move
 // chunks during certain hours. Stored in config.settings.
