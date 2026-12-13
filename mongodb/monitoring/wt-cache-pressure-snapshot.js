@@ -30,7 +30,7 @@
 //       pool da odur — en önemli tek tunable. Aşırı yüklendiğinde
 //       WT, application-thread eviction tetikler; yani kullanıcı
 //       sorguları sayfa eviction yapmak için durur. Uygulama
---      tarafından bu görünmez ta ki sorgu latency'si rastgele
+//       tarafından bu görünmez ta ki sorgu latency'si rastgele
 //       sıçrayana kadar. "Pages evicted from app threads" sayacı
 //       canonical erken göstergedir. Bu snapshot bunu + cache
 //       dolumu + dirty byte + read latency'yi çağrı başına tek

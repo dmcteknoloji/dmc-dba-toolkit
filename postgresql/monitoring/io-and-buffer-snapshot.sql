@@ -14,9 +14,9 @@
 -- ║                  Lukas Fittl's pganalyze posts informed the       ║
 -- ║                  derived metrics; technique credited.             ║
 -- ║  Maintainer    : Çağlar Özenç — DMC Bilgi Teknolojileri          ║
--- ║  Last updated  : 2026-05-01                                      ║
+-- ║  Last updated  : 2026-12-13                                      ║
 -- ║  Level         : 🦅 Expert   (multi-view IO accounting + version-aware fallback) ║
--- ║  Version       : 1.0.0                                           ║
+-- ║  Version       : 1.0.1                                           ║
 -- ║  License       : MIT                                             ║
 -- ╚══════════════════════════════════════════════════════════════════╝
 --
@@ -37,6 +37,47 @@
 --   the same time-series target table on either side of the upgrade.
 
 -- ── 1. ALWAYS-AVAILABLE HEADLINE (PG 13+) ──────────────────────────
+-- Version handling: PostgreSQL 17 moved the checkpoint counters to
+-- pg_stat_checkpointer and removed the backend write counters from
+-- pg_stat_bgwriter. query_to_xml() runs only the query that matches
+-- the server (needs a build with XML support). On 17+ the backend
+-- figures count writes and fsyncs of 'client backend' rows in pg_stat_io on
+-- relations. They are not the same counters as before 17, and
+-- pg_stat_io has its own reset time.
+WITH ck_xml AS MATERIALIZED (
+    SELECT query_to_xml(
+        CASE WHEN to_regclass('pg_catalog.pg_stat_checkpointer') IS NULL THEN
+            $q$SELECT checkpoints_timed, checkpoints_req,
+                      checkpoint_write_time, checkpoint_sync_time,
+                      buffers_checkpoint, buffers_backend, buffers_backend_fsync
+               FROM pg_catalog.pg_stat_bgwriter$q$
+        ELSE
+            $q$SELECT c.num_timed AS checkpoints_timed,
+                      c.num_requested AS checkpoints_req,
+                      c.write_time AS checkpoint_write_time,
+                      c.sync_time AS checkpoint_sync_time,
+                      c.buffers_written AS buffers_checkpoint,
+                      io.buffers_backend, io.buffers_backend_fsync
+               FROM pg_catalog.pg_stat_checkpointer AS c
+               CROSS JOIN (SELECT coalesce(sum(writes), 0)::bigint AS buffers_backend,
+                                  coalesce(sum(fsyncs), 0)::bigint AS buffers_backend_fsync
+                           FROM pg_catalog.pg_stat_io
+                           WHERE backend_type = 'client backend'
+                             AND object = 'relation') AS io$q$
+        END, false, true, '') AS x
+),
+bg AS (
+    SELECT
+        (xpath('/row/checkpoints_timed/text()', x))[1]::text::bigint AS checkpoints_timed,
+        (xpath('/row/checkpoints_req/text()', x))[1]::text::bigint AS checkpoints_req,
+        (xpath('/row/checkpoint_write_time/text()', x))[1]::text::double precision AS checkpoint_write_time,
+        (xpath('/row/checkpoint_sync_time/text()', x))[1]::text::double precision AS checkpoint_sync_time,
+        (xpath('/row/buffers_checkpoint/text()', x))[1]::text::bigint AS buffers_checkpoint,
+        (xpath('/row/buffers_backend/text()', x))[1]::text::bigint AS buffers_backend,
+        (xpath('/row/buffers_backend_fsync/text()', x))[1]::text::bigint AS buffers_backend_fsync,
+        b.buffers_clean, b.maxwritten_clean, b.buffers_alloc, b.stats_reset
+    FROM ck_xml CROSS JOIN pg_stat_bgwriter AS b
+)
 SELECT
     now()                                                          AS sample_utc,
     inet_server_addr()                                             AS server_addr,
@@ -73,40 +114,44 @@ SELECT
         WHEN bg.checkpoints_req > bg.checkpoints_timed
             THEN '🟠 requested > timed checkpoints — workload outpaces checkpoint_timeout'
     END                                                            AS verdict
-FROM pg_stat_bgwriter AS bg;
+FROM bg;
 
 -- ── 2. PG 16+ pg_stat_io — backend × IO context breakdown ────────
--- Returns nothing on PG 13-15 because the view doesn't exist there;
--- the headline section above is sufficient on those versions.
-DO $$
-BEGIN
-    IF EXISTS (SELECT 1 FROM pg_class
-               WHERE relname = 'pg_stat_io' AND relkind = 'v') THEN
-        RAISE NOTICE 'pg_stat_io is available — second result set follows';
-    ELSE
-        RAISE NOTICE 'pg_stat_io not available on this version — only the headline section returns';
-    END IF;
-END$$;
-
--- The query below errors out on < PG 16. Wrap in a guard if you want
--- a single composable script.
+-- Returns zero rows on PG 13-15, where the view does not exist.
+WITH io_xml AS MATERIALIZED (
+    SELECT query_to_xml(
+        CASE WHEN to_regclass('pg_catalog.pg_stat_io') IS NULL THEN
+            $q$SELECT NULL::text AS backend_type WHERE false$q$
+        ELSE
+            $q$SELECT backend_type, object, context, reads, writes, extends,
+                      -- Average wait per IO if the version reports it
+                      round(read_time::numeric / nullif(reads, 0), 3)   AS avg_read_ms_per_io,
+                      round(write_time::numeric / nullif(writes, 0), 3) AS avg_write_ms_per_io,
+                      -- Hits / evictions / fsync — only populated for some contexts
+                      hits, evictions, reuses, fsyncs, stats_reset
+               FROM pg_catalog.pg_stat_io
+               WHERE reads + writes + extends > 0$q$
+        END, false, false, '') AS x
+)
 SELECT
     'PG_STAT_IO'                                                   AS section,
-    backend_type,
-    object,
-    context,
-    reads,
-    writes,
-    extends,
-    -- Average wait per IO if the version reports it
-    round(read_time::numeric / nullif(reads, 0), 3)                AS avg_read_ms_per_io,
-    round(write_time::numeric / nullif(writes, 0), 3)              AS avg_write_ms_per_io,
-    -- Hits / evictions / fsync — only populated for some contexts
-    hits,
-    evictions,
-    reuses,
-    fsyncs,
-    stats_reset
-FROM pg_stat_io
-WHERE reads + writes + extends > 0
-ORDER BY reads + writes DESC;
+    io.*
+FROM io_xml
+CROSS JOIN LATERAL XMLTABLE(
+    '/table/row' PASSING io_xml.x
+    COLUMNS
+        backend_type        text,
+        object              text,
+        context             text,
+        reads               bigint,
+        writes              bigint,
+        extends             bigint,
+        avg_read_ms_per_io  numeric,
+        avg_write_ms_per_io numeric,
+        hits                bigint,
+        evictions           bigint,
+        reuses              bigint,
+        fsyncs              bigint,
+        stats_reset         timestamptz
+) AS io
+ORDER BY io.reads + io.writes DESC;

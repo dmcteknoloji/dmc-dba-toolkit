@@ -10,9 +10,9 @@
 // ║  Inspired by   : sh.getBalancerState(), sh.balancerCollectionStatus║
 // ║                  — MongoDB Manual public reference.               ║
 // ║  Maintainer    : Çağlar Özenç — DMC Bilgi Teknolojileri          ║
-// ║  Last updated  : 2026-04-21                                      ║
+// ║  Last updated  : 2026-12-13                                      ║
 // ║  Level         : 🌳 Middle   (production-grade, assumes DBA familiarity)           ║
-// ║  Version       : 1.0.0                                           ║
+// ║  Version       : 1.0.1                                           ║
 // ║  License       : MIT                                             ║
 // ╚══════════════════════════════════════════════════════════════════╝
 //
@@ -29,8 +29,13 @@
 //       dengesizlik. Bu script üçünü ve aktif-pencereyi de döner —
 //       saatleri dışında çalışan bir balancer'ı suçlamayasın diye.
 //
-// Run on a mongos. On a non-sharded mongod, sharding admin commands
-// will return a clear error rather than misleading results.
+// Run on a mongos. The balancerStatus command does not exist on a plain
+// mongod or replica set member, so the script stops there with a message.
+
+if (db.hello().msg !== "isdbgrid") {
+    print("balancer-status: not connected to a mongos, nothing to report.");
+    quit();
+}
 
 const adminDb = db.getSiblingDB("admin");
 
@@ -41,7 +46,8 @@ function safe(fn, label) {
 
 // ── 1. STATE FLAGS ─────────────────────────────────────────────────
 const balancerStatus = safe(() => sh.getBalancerState(), "balancer_state");
-const balancerRunning = safe(() => sh.isBalancerRunning(), "balancer_running");
+// The helper returns the balancerStatus document, not a boolean.
+const balancerRunning = safe(() => sh.isBalancerRunning().inBalancerRound, "balancer_running");
 
 // Active window: balancer can be enabled but only allowed to move
 // chunks during certain hours. Stored in config.settings.
@@ -80,7 +86,8 @@ printjson(recentMoves);
 // Loops sharded collections and reports balancer's view of imbalance.
 const shardedColls = safe(() =>
     db.getSiblingDB("config").collections
-        .find({ dropped: false }, { _id: 1 })
+        // Newer releases have no "dropped" field, so match "not true".
+        .find({ dropped: { $ne: true }, unsplittable: { $ne: true } }, { _id: 1 })
         .toArray()
 );
 

@@ -12,8 +12,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `bin/dmc-dba` sends scripts to the client and reads its output as UTF-8, and prints UTF-8, so it no longer fails with `UnicodeEncodeError` under a cp1252 or cp1254 locale.
 - `docs/OUTPUT_SCHEMAS.md` now has a section for every script (48 were missing) and several existing sections were corrected against the script source.
-- `docs/COMPATIBILITY_MATRIX.md` now has a row for every script (17 were missing). Four PostgreSQL scripts are marked as not supported on 17.
+- `docs/COMPATIBILITY_MATRIX.md` now has a row for every script (17 were missing).
 - `SECURITY.md` covers all four engines. `docs/ROADMAP.md` matches v2.7.0.
+- SQL Server `health-snapshot` and `page-life-and-memory-pressure` report server memory in MB. Earlier values were 8 times too high, so correct any stored history.
+- SQL Server `tempdb-pressure-snapshot` reads the space view through `tempdb.`, so it no longer depends on the connected database.
+- PostgreSQL `health-snapshot`, `query-throughput-snapshot`, `io-and-buffer-snapshot` and `checkpoint-bgwriter-efficiency` handle the PostgreSQL 17 view changes. `io-and-buffer-snapshot` no longer fails on 13 to 15.
+- MongoDB `oplog-tailing-pattern` finds transactions as `applyOps` entries and uses a valid projection.
+- MongoDB `chunk-distribution` resolves namespaces by collection `uuid`, and it and `balancer-status` no longer filter on the missing `dropped: false` field.
+- MongoDB `replication-lag-snapshot` and `wt-cache-pressure-snapshot` had an SQL-style comment line and did not parse.
+- MongoDB `replica-set-status` reads the oplog window from BSON Timestamps. `user-audit` lists users from all databases without the rejected `showPrivileges` flag. `balancer-status` stops with a message when not on a mongos.
+- `bin/dmc-dba` runs MongoDB scripts as files, so script errors now fail the run. They were reported as PASS before.
+- MongoDB `balancer-status` reports `running_now` as true or false instead of the whole `balancerStatus` document.
+- CI runs PostgreSQL 13, 16 and 17, a single-node MongoDB 7 replica set, and the sharding scripts on a one-shard MongoDB 7 cluster.
 
 ### Changed
 - `scripts/validate_headers.py` fails on a missing output schema heading or compatibility matrix row.

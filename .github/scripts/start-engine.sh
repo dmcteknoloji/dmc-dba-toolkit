@@ -30,7 +30,7 @@ case "$engine" in
   postgresql)
     CID=dmc-pg
     docker run -d --name "$CID" -p 5432:5432 \
-      -e "POSTGRES_PASSWORD=$PW" postgres:16 \
+      -e "POSTGRES_PASSWORD=$PW" "postgres:${PG_VERSION:-16}" \
       -c shared_preload_libraries=pg_stat_statements >/dev/null
     # The official image runs a socket-only temporary server during init, then
     # restarts the real one. A socket pg_isready can pass against the temp
@@ -56,9 +56,13 @@ case "$engine" in
     ;;
   mongodb)
     CID=dmc-mongo
-    docker run -d --name "$CID" -p 27017:27017 mongo:7 >/dev/null
+    # Single-node replica set: the replication scripts need an oplog.
+    docker run -d --name "$CID" -p 27017:27017 mongo:7 --replSet rs0 >/dev/null
     wait_for "MongoDB" docker exec "$CID" mongosh --quiet --eval "db.runCommand({ping:1}).ok"
-    echo "export DMC_MONGO_CMD='docker exec -i $CID mongosh mongodb://localhost:27017 --quiet'" > /tmp/dmc-engine.env
+    docker exec "$CID" mongosh --quiet --eval "rs.initiate()" >/dev/null
+    wait_for "MongoDB primary" docker exec "$CID" mongosh --quiet --eval "if (!db.hello().isWritablePrimary) quit(1)"
+    # Run each script as a file. Piped stdin hides errors behind exit code 0.
+    echo "export DMC_MONGO_CMD='docker exec -i $CID sh -c \"cat > /tmp/dmc.js && mongosh mongodb://localhost:27017 --quiet /tmp/dmc.js\"'" > /tmp/dmc-engine.env
     ;;
   *)
     echo "::error::unknown engine $engine"; exit 2 ;;
