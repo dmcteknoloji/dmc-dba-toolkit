@@ -8,6 +8,8 @@ Legend:
 - ❌ Not supported on this engine/edition.
 - ❓ Untested. Community confirmation welcome.
 
+For the rows of the newer scripts (getting-started, maintenance, deadlock, lock matrix, privilege and transport security, `innodb-trx-deep`, oplog tailing), ✅ means the script ran without error in the execution test of 11 September 2026 on SQL Server 2022, PostgreSQL 16, MySQL 8.4 or MongoDB 7, against an empty instance.
+
 ---
 
 ## SQL Server
@@ -35,6 +37,10 @@ Legend:
 | `mssql/monitoring/memory-grant-snapshot` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `mssql/security/failed-login-analysis` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
 | `mssql/health/page-life-and-memory-pressure` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
+| `mssql/blocking/deadlock-graph-parser` | ❓ | ❓ | ❓ | ✅ | ❓ | ❓ |
+| `mssql/health/getting-started` | ❓ | ❓ | ❓ | ✅ | ❓ | ❓ |
+| `mssql/maintenance/index-fragmentation` | ❓ | ❓ | ❓ | ✅ | ❓ | ❓ |
+| `mssql/maintenance/statistics-health` | ❓ | ❓ | ❓ | ✅ | ❓ | ❓ |
 
 ### Notes on Azure SQL DB partial coverage
 
@@ -56,17 +62,24 @@ Legend:
 | `postgresql/performance/unused-indexes` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `postgresql/security/role-audit` | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ |
 | `postgresql/health/connection-pressure` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `postgresql/monitoring/health-snapshot` | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ |
-| `postgresql/monitoring/query-throughput-snapshot` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `postgresql/monitoring/health-snapshot` | ✅ | ✅ | ✅ | ✅ | ❌ | ⚠️ | ⚠️ |
+| `postgresql/monitoring/query-throughput-snapshot` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `postgresql/monitoring/vacuum-pressure-snapshot` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `postgresql/monitoring/replication-lag-snapshot` | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ |
-| `postgresql/monitoring/io-and-buffer-snapshot` | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ⚠️ | ⚠️ |
-| `postgresql/health/checkpoint-bgwriter-efficiency` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `postgresql/monitoring/io-and-buffer-snapshot` | ⚠️ | ⚠️ | ⚠️ | ✅ | ❌ | ⚠️ | ⚠️ |
+| `postgresql/health/checkpoint-bgwriter-efficiency` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `postgresql/blocking/lock-mode-conflict-matrix` | ❓ | ❓ | ❓ | ✅ | ❓ | ❓ | ❓ |
+| `postgresql/health/getting-started` | ❓ | ❓ | ❓ | ✅ | ❓ | ❓ | ❓ |
+| `postgresql/maintenance/autovacuum-and-analyze-health` | ❓ | ❓ | ❓ | ✅ | ❓ | ❓ | ❓ |
+| `postgresql/security/connection-security` | ❓ | ❓ | ❓ | ✅ | ❓ | ❓ | ❓ |
+| `postgresql/security/object-privilege-grants` | ❓ | ❓ | ❓ | ✅ | ❓ | ❓ | ❓ |
 
 ### Notes
 - **`top-queries`** requires the `pg_stat_statements` extension. RDS, Aurora and Cloud SQL all enable it via parameter groups.
 - **`replication-status`** exposes `pg_replication_slots`. On managed services, replica details may be partial because the cloud control plane manages slots.
 - **`instance-overview`** uses settings like `data_directory` that managed services hide. The script renders `<not exposed in this edition>` rather than failing.
+- **PostgreSQL 17** moved the checkpoint counters to `pg_stat_checkpointer` and removed `buffers_backend` and `buffers_backend_fsync` from `pg_stat_bgwriter` ([release notes](https://www.postgresql.org/docs/17/release-17.html)). The four scripts marked ❌ for 17 still read the old columns. The managed-service columns for them apply to versions below 17.
+- **`io-and-buffer-snapshot`** on 13 to 15 returns the headline section and then fails on the `pg_stat_io` query.
 
 ---
 
@@ -88,11 +101,18 @@ Legend:
 | `mysql/monitoring/innodb-pressure-snapshot` | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `mysql/monitoring/replication-lag-snapshot` | ⚠️ | ✅ | ✅ | ✅ | ✅ |
 | `mysql/health/innodb-deep-status` | ⚠️ | ✅ | ✅ | ✅ | ✅ |
+| `mysql/health/getting-started` | ❓ | ❓ | ✅ | ❓ | ❓ |
+| `mysql/maintenance/table-fragmentation` | ❓ | ❓ | ✅ | ❓ | ❓ |
+| `mysql/performance/innodb-trx-deep` | ❌ | ❓ | ✅ | ❓ | ❓ |
+| `mysql/security/schema-privilege-grants` | ❓ | ❓ | ✅ | ❓ | ❓ |
+| `mysql/security/tls-and-transport-security` | ❓ | ❓ | ✅ | ❓ | ❓ |
 
 ### Notes
-- **`blocking-chain`** uses `performance_schema.data_locks` and `data_lock_waits`, available from MySQL 8.0. For 5.7, the `INFORMATION_SCHEMA.INNODB_LOCK_WAITS` equivalent is on the v2.1 backlog.
+- **`blocking-chain`** uses `performance_schema.data_locks` and `data_lock_waits`, available from MySQL 8.0. For 5.7, the `INFORMATION_SCHEMA.INNODB_LOCK_WAITS` equivalent is not implemented.
 - **`innodb-row-lock-waits`** — the per-table section relies on `data_locks` (8.0+); on 5.7 only the cumulative section returns rows.
 - **`replication-status`** uses the modern `performance_schema.replication_*` views (8.0+). On 5.7 the equivalents are partial — see vendor docs.
+- **`innodb-trx-deep`** also needs `data_lock_waits` (8.0+).
+- **`tls-and-transport-security`** returns no `have_ssl` or `have_openssl` row on servers that no longer expose those deprecated variables.
 
 ---
 
@@ -114,14 +134,18 @@ Legend:
 | `mongodb/monitoring/wt-cache-pressure-snapshot` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | `mongodb/monitoring/replication-lag-snapshot` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
 | `mongodb/security/role-graph` | ✅ | ✅ | ✅ | ✅ | ⚠️ |
+| `mongodb/health/getting-started` | ❓ | ❓ | ✅ | ❓ | ❓ |
+| `mongodb/maintenance/compaction-candidates` | ❓ | ❓ | ✅ | ❓ | ❓ |
+| `mongodb/performance/oplog-tailing-pattern` | ❓ | ❓ | ❓ | ❓ | ⚠️ |
 
 ### Notes on Atlas partial coverage
 - Free / Shared (M0–M5) tiers expose a subset of `serverStatus`, `hostInfo`, and `db.runCommand({ collStats })`. The scripts tolerate missing fields (rendering `<n/a>`) rather than throwing.
 - On dedicated tiers (M10+), full output is available.
+- `oplog-tailing-pattern` needs a replica set member and read access to `local`. See its notes in [`OUTPUT_SCHEMAS.md`](./OUTPUT_SCHEMAS.md#mongo-oplog-tailing-pattern).
 - `replica-set-status` reads `local.oplog.rs` directly. Atlas restricts direct access to `local`; the oplog window line shows `<n/a>` on Atlas.
 
 ---
 
 ## Adding a row
 
-When you add a new script, add a row to the appropriate engine table. The `Engine` field in the script header must agree with this matrix. The header validator will eventually enforce this — for now, it is a reviewer's check.
+When you add a new script, add a row to the appropriate engine table. The `Engine` field in the script header must agree with this matrix. The header validator fails when a script has no row here. It does not check the version marks.

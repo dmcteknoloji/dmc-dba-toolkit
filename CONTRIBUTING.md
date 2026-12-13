@@ -11,7 +11,7 @@ This guide explains the bar for contributions and how to clear it without surpri
 1. Open an issue first (or pick one labelled `good first script`).
 2. Copy the header from any existing `.sql` file. Fill it in completely.
 3. Run `python scripts/validate_headers.py` — must exit 0.
-4. Run `sqlfluff lint .` — should be clean (warnings ok, errors not).
+4. For T-SQL you can run `sqlfluff lint mssql/` locally. It is optional and does not gate a change.
 5. Document the output schema in [`docs/OUTPUT_SCHEMAS.md`](./docs/OUTPUT_SCHEMAS.md).
 6. Add the script to [`docs/COMPATIBILITY_MATRIX.md`](./docs/COMPATIBILITY_MATRIX.md) and the README catalog.
 7. Open a PR. CI will tell you the rest.
@@ -88,7 +88,6 @@ Copy this into your PR description:
 ```markdown
 - [ ] New/changed `.sql` files all carry the standard header
 - [ ] `python scripts/validate_headers.py` passes locally
-- [ ] `sqlfluff lint <changed-files>` has no errors
 - [ ] Output schema added/updated in docs/OUTPUT_SCHEMAS.md
 - [ ] Compatibility matrix updated (docs/COMPATIBILITY_MATRIX.md + README)
 - [ ] Tested on at least one of the engine versions claimed in the header

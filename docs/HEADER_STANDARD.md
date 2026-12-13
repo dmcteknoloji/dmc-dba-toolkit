@@ -28,7 +28,7 @@ Every `.sql` file in this toolkit starts with the same header. This is the contr
 | `Category`    | One of: `performance`, `blocking`, `storage`, `security`, `health`, `ha`, `replication`, `maintenance` | Must match parent folder.            |
 | `Impact`      | `🟢 Light` / `🟡 Medium` / `🔴 Heavy` + parenthetical    | See [`IMPACT_RATING.md`](./IMPACT_RATING.md).                               |
 | `Permissions` | Comma-separated list of required server/database privs | Be precise. `VIEW SERVER STATE`, not "sysadmin". For PG, list role/grants.  |
-| `Output schema` | `see docs/OUTPUT_SCHEMAS.md#<anchor>`                | Anchor is the lowercased script name with hyphens.                          |
+| `Output schema` | `see docs/OUTPUT_SCHEMAS.md#<anchor>`                | Must match a heading in `OUTPUT_SCHEMAS.md`. Usually the script name, with an engine prefix where needed to stay unique.                          |
 | `Version`     | Semantic version, e.g. `1.0.0`                         | Bump on output schema change.                                               |
 | `License`     | `MIT`                                                  | Same as repo. Don't accept contributions under other licences.              |
 

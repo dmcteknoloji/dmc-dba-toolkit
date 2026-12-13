@@ -116,8 +116,11 @@ def run_one(engine: str, script_text: str) -> dict:
     cmd, is_shell = client_command(engine)
     started = time.monotonic()
     try:
+        # Explicit UTF-8: the scripts contain box-drawing characters that the
+        # Windows locale encoding (cp1252, cp1254) cannot represent.
         proc = subprocess.run(
             cmd, input=script_text, shell=is_shell, text=True,
+            encoding="utf-8", errors="replace",
             capture_output=True, timeout=120,
         )
         out = (proc.stdout or "") + (("\n" + proc.stderr) if proc.stderr.strip() else "")
@@ -279,6 +282,11 @@ def main() -> int:
     ap.add_argument("--report", choices=["none", "md", "html", "both"], default="none")
     ap.add_argument("--out", default="reports", help="output directory for reports")
     args = ap.parse_args()
+
+    # A redirected Windows console defaults to cp1252, which cannot print the
+    # banner or the client output.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
     scripts = collect_scripts(args.engine, args.target)
     if not scripts:

@@ -10,7 +10,6 @@ A modern, opinionated diagnostics kit for working DBAs.
 Open one script — get a clear answer in 30 seconds.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![SQL Lint](https://img.shields.io/badge/lint-sqlfluff-1f6feb)](./.sqlfluff)
 [![CI](https://img.shields.io/badge/ci-github%20actions-2088FF?logo=githubactions&logoColor=white)](./.github/workflows/lint.yml)
 [![Execution tests](https://github.com/dmcteknoloji/dmc-dba-toolkit/actions/workflows/test.yml/badge.svg)](./.github/workflows/test.yml)
 [![Browse the catalogue](https://img.shields.io/badge/catalogue-browse%20all%2081%20scripts-2f81f7)](https://dmcteknoloji.github.io/dmc-dba-toolkit/)
@@ -258,9 +257,8 @@ This toolkit ships only what we can publish without ambiguity:
 
 ## 🗺️ Roadmap
 
-- **v2.0** — All four engines, 6 scripts each, full standard ✅ *(you are here)*
-- **v2.1** — Per-engine depth pack: security, HA, deeper storage, deadlock graphs (`+12 weeks` target)
-- **v2.2** — Cross-engine unified output mode (optional JSON), reference Parquet exporter
+- **v2.7** — One-command runner, execution tests on four engines, searchable catalogue, 81 scripts ✅ *(you are here)*
+- **v2.8** — Optional JSON output for the monitoring scripts (planned)
 - **v3.0** — Curated runbooks per symptom (CPU pegged, blocking storm, replication broken)
 
 → Detail: [`docs/ROADMAP.md`](./docs/ROADMAP.md)

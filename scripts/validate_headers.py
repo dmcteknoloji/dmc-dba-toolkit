@@ -56,7 +56,24 @@ FIELD_LINE = re.compile(
     r"^(?:--|//)\s*║\s*(?P<key>[A-Za-z][A-Za-z ]+?)\s*:\s*(?P<value>.+?)\s*║\s*$"
 )
 
+OUTPUT_SCHEMAS = REPO_ROOT / "docs" / "OUTPUT_SCHEMAS.md"
+MATRIX = REPO_ROOT / "docs" / "COMPATIBILITY_MATRIX.md"
+SCHEMA_REF = re.compile(r"OUTPUT_SCHEMAS\.md#(?P<anchor>[\w-]+)")
+
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+def heading_anchors(path: Path) -> set[str]:
+    """Return the GitHub-style anchors of all headings in a Markdown file."""
+    anchors: set[str] = set()
+    fenced = False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("```"):
+            fenced = not fenced
+        elif not fenced and line.startswith("#"):
+            title = line.lstrip("#").strip().lower()
+            anchors.add(re.sub(r"[^\w\- ]", "", title).replace(" ", "-"))
+    return anchors
 
 
 def parse_header(path: Path) -> dict[str, str] | None:
@@ -76,7 +93,7 @@ def parse_header(path: Path) -> dict[str, str] | None:
     return fields or None
 
 
-def validate(path: Path) -> list[str]:
+def validate(path: Path, anchors: set[str], matrix: str) -> list[str]:
     """Return a list of human-readable problems with this file's header."""
     fields = parse_header(path)
     if fields is None:
@@ -120,10 +137,22 @@ def validate(path: Path) -> list[str]:
         problems.append(f"License must be 'MIT' (got {licence!r})")
 
     output_schema = fields.get("Output schema", "")
-    if output_schema and "OUTPUT_SCHEMAS.md" not in output_schema:
-        problems.append(
-            "Output schema field should reference docs/OUTPUT_SCHEMAS.md#<anchor>"
-        )
+    if output_schema:
+        ref = SCHEMA_REF.search(output_schema)
+        if not ref:
+            problems.append(
+                "Output schema field should reference docs/OUTPUT_SCHEMAS.md#<anchor>"
+            )
+        elif ref.group("anchor") not in anchors:
+            problems.append(
+                f"Output schema anchor #{ref.group('anchor')} has no heading "
+                "in docs/OUTPUT_SCHEMAS.md"
+            )
+
+    if path.is_relative_to(REPO_ROOT):
+        row = f"| `{path.relative_to(REPO_ROOT).with_suffix('').as_posix()}` |"
+        if row not in matrix:
+            problems.append("no row in docs/COMPATIBILITY_MATRIX.md")
 
     return problems
 
@@ -144,15 +173,23 @@ def collect_targets(argv: list[str]) -> list[Path]:
 
 
 def main(argv: list[str]) -> int:
+    # Messages contain emoji, which a redirected Windows console (cp1252)
+    # cannot encode.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
     targets = collect_targets(argv)
     if not targets:
         print("no .sql files found — nothing to validate")
         return 0
 
+    anchors = heading_anchors(OUTPUT_SCHEMAS)
+    matrix = MATRIX.read_text(encoding="utf-8")
+
     failed = 0
     for path in targets:
         rel = path.relative_to(REPO_ROOT) if path.is_relative_to(REPO_ROOT) else path
-        problems = validate(path)
+        problems = validate(path, anchors, matrix)
         if problems:
             failed += 1
             for p in problems:

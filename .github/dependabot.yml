@@ -11,7 +11,4 @@ updates:
     commit-message:
       prefix: "ci"
       include: "scope"
-    labels:
-      - "ci"
-      - "dependencies"
     open-pull-requests-limit: 5
