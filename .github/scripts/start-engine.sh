@@ -61,6 +61,8 @@ case "$engine" in
     wait_for "MongoDB" docker exec "$CID" mongosh --quiet --eval "db.runCommand({ping:1}).ok"
     docker exec "$CID" mongosh --quiet --eval "rs.initiate()" >/dev/null
     wait_for "MongoDB primary" docker exec "$CID" mongosh --quiet --eval "if (!db.hello().isWritablePrimary) quit(1)"
+    # user-audit needs users to report, one in admin and one in another database.
+    docker exec "$CID" mongosh --quiet --eval "db.getSiblingDB('admin').createUser({user: 'ci_root', pwd: '$PW', roles: ['root']}); db.getSiblingDB('dmc').createUser({user: 'ci_reader', pwd: '$PW', roles: ['read']})" >/dev/null
     # Run each script as a file. Piped stdin hides errors behind exit code 0.
     echo "export DMC_MONGO_CMD='docker exec -i $CID sh -c \"cat > /tmp/dmc.js && mongosh mongodb://localhost:27017 --quiet /tmp/dmc.js\"'" > /tmp/dmc-engine.env
     ;;
