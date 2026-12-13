@@ -26,6 +26,11 @@ the script is piped to its stdin, e.g.
 
     DMC_MSSQL_CMD='docker exec -i sql sqlcmd -S localhost -U sa -P pass -C -b'
 
+For MongoDB the override must run stdin as a file, otherwise mongosh exits 0 on
+script errors:
+
+    DMC_MONGO_CMD='docker exec -i mongo sh -c "cat > /tmp/s.js && mongosh --quiet /tmp/s.js"'
+
 This runner never writes: it only executes the shipped read-only scripts.
 """
 from __future__ import annotations
@@ -37,6 +42,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -115,6 +121,15 @@ def version_probe(engine: str) -> str:
 def run_one(engine: str, script_text: str) -> dict:
     cmd, is_shell = client_command(engine)
     started = time.monotonic()
+    script_file = None
+    # mongosh reads piped stdin line by line, like a REPL, and exits 0 even when
+    # a statement throws. Passing a file makes it parse the whole script and exit
+    # non-zero on errors. A DMC_MONGO_CMD override still receives stdin.
+    if engine == "mongodb" and not is_shell:
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tmp:
+            tmp.write(script_text)
+        script_file = tmp.name
+        cmd, script_text = cmd + [script_file], None
     try:
         # Explicit UTF-8: the scripts contain box-drawing characters that the
         # Windows locale encoding (cp1252, cp1254) cannot represent.
@@ -129,6 +144,9 @@ def run_one(engine: str, script_text: str) -> dict:
         return {"ok": False, "output": "TIMEOUT after 120s", "secs": time.monotonic() - started}
     except FileNotFoundError as e:
         raise SystemExit(f"client binary not found: {e}. Set DMC_<ENGINE>_CMD to override.")
+    finally:
+        if script_file:
+            os.unlink(script_file)
 
 
 def parse_header(path: Path) -> dict:
