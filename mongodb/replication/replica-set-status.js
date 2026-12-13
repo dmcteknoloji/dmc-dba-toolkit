@@ -69,10 +69,11 @@ print("");
 const local = db.getSiblingDB("local");
 const first = local.oplog.rs.find().sort({ $natural:  1 }).limit(1).next();
 const last  = local.oplog.rs.find().sort({ $natural: -1 }).limit(1).next();
-const oplogMinutes = Math.round(
-    (last.ts.getTime() - first.ts.getTime()) / 60
-);
-print(`oplog window: ${oplogMinutes} minute(s) — first=${new Date(first.ts.getTime() * 1000).toISOString()}, last=${new Date(last.ts.getTime() * 1000).toISOString()}`);
+// ts is a BSON Timestamp, not a Date: the high 32 bits are epoch seconds.
+const firstSec = first.ts.getHighBits();
+const lastSec = last.ts.getHighBits();
+const oplogMinutes = Math.round((lastSec - firstSec) / 60);
+print(`oplog window: ${oplogMinutes} minute(s) — first=${new Date(firstSec * 1000).toISOString()}, last=${new Date(lastSec * 1000).toISOString()}`);
 print(`oplog size:   ${local.oplog.rs.stats().maxSize / 1024 / 1024} MB capped`);
 
 // Election readiness summary — votes, priority. People always forget

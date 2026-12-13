@@ -29,8 +29,13 @@
 //       dengesizlik. Bu script üçünü ve aktif-pencereyi de döner —
 //       saatleri dışında çalışan bir balancer'ı suçlamayasın diye.
 //
-// Run on a mongos. On a non-sharded mongod, sharding admin commands
-// will return a clear error rather than misleading results.
+// Run on a mongos. The balancerStatus command does not exist on a plain
+// mongod or replica set member, so the script stops there with a message.
+
+if (db.hello().msg !== "isdbgrid") {
+    print("balancer-status: not connected to a mongos, nothing to report.");
+    quit();
+}
 
 const adminDb = db.getSiblingDB("admin");
 

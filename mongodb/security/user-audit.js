@@ -52,11 +52,12 @@ function safe(fn) {
 }
 
 // ── 1. ALL USERS ACROSS ALL DBs ────────────────────────────────────
+// forAllDBs does not allow showPrivileges (that needs an exact user+db query).
+// Only roles and mechanisms are reported below.
 const usersResult = safe(() =>
     adminDb.runCommand({
-        usersInfo: 1,
-        showCredentials: false,
-        showPrivileges: true
+        usersInfo: { forAllDBs: true },
+        showCredentials: false
     })
 );
 

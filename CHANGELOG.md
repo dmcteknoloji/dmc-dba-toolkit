@@ -19,7 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - PostgreSQL `health-snapshot`, `query-throughput-snapshot`, `io-and-buffer-snapshot` and `checkpoint-bgwriter-efficiency` handle the PostgreSQL 17 view changes. `io-and-buffer-snapshot` no longer fails on 13 to 15.
 - MongoDB `oplog-tailing-pattern` finds transactions as `applyOps` entries and uses a valid projection.
 - MongoDB `chunk-distribution` resolves namespaces by collection `uuid`, and it and `balancer-status` no longer filter on the missing `dropped: false` field.
-- The PostgreSQL and MongoDB changes above have not been run against a server.
+- MongoDB `replication-lag-snapshot` and `wt-cache-pressure-snapshot` had an SQL-style comment line and did not parse.
+- MongoDB `replica-set-status` reads the oplog window from BSON Timestamps. `user-audit` lists users from all databases without the rejected `showPrivileges` flag. `balancer-status` stops with a message when not on a mongos.
+- `bin/dmc-dba` runs MongoDB scripts as files, so script errors now fail the run. They were reported as PASS before.
+- CI runs PostgreSQL 13, 16 and 17 and a single-node MongoDB 7 replica set. The sharding scripts have not been run on a sharded cluster.
 
 ### Changed
 - `scripts/validate_headers.py` fails on a missing output schema heading or compatibility matrix row.

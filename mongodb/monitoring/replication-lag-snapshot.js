@@ -26,7 +26,7 @@
 //   TR: Çağrı başına tek doküman: secondary başına lag saniye
 //       cinsinden + birkaç türetilmiş değer (en kötü lag, oplog
 //       penceresi dakika, optime'ı sıkışmış üye var mı). Primary'de
---      30 saniyede bir çalıştır. Sonuç temiz bir replica set
+//       30 saniyede bir çalıştır. Sonuç temiz bir replica set
 //       sağlık zaman serisi — Grafana, Power BI veya Sentinel-
 //       uyumlu TSDB'in için hazır.
 //
